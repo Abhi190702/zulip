@@ -50,27 +50,6 @@ if ram_gb < 1.5:
     print("We recommend at least 2 GB of RAM, and require at least 1.5 GB.")
     sys.exit(1)
 
-try:
-    UUID_VAR_PATH = get_dev_uuid_var_path(create_if_missing=True)
-    os.makedirs(UUID_VAR_PATH, exist_ok=True)
-    if os.path.exists(os.path.join(VAR_DIR_PATH, "zulip-test-symlink")):
-        os.remove(os.path.join(VAR_DIR_PATH, "zulip-test-symlink"))
-    os.symlink(
-        os.path.join(ZULIP_PATH, "README.md"),
-        os.path.join(VAR_DIR_PATH, "zulip-test-symlink"),
-    )
-    os.remove(os.path.join(VAR_DIR_PATH, "zulip-test-symlink"))
-except OSError:
-    print(
-        FAIL + "Error: Unable to create symlinks. "
-        "Make sure you have permission to create symbolic links." + ENDC
-    )
-    print("See this page for more information:")
-    print(
-        "  https://zulip.readthedocs.io/en/latest/development/setup-recommended.html#os-symlink-error"
-    )
-    sys.exit(1)
-
 distro_info = platform.freedesktop_os_release()
 vendor = distro_info["ID"]
 os_version = distro_info["VERSION_ID"]
@@ -367,6 +346,27 @@ def main(options: argparse.Namespace) -> NoReturn:
     # project.
     os.chdir(ZULIP_PATH)
 
+    try:
+        uuid_var_path = get_dev_uuid_var_path(create_if_missing=True)
+        os.makedirs(uuid_var_path, exist_ok=True)
+        if os.path.exists(os.path.join(VAR_DIR_PATH, "zulip-test-symlink")):
+            os.remove(os.path.join(VAR_DIR_PATH, "zulip-test-symlink"))
+        os.symlink(
+            os.path.join(ZULIP_PATH, "README.md"),
+            os.path.join(VAR_DIR_PATH, "zulip-test-symlink"),
+        )
+        os.remove(os.path.join(VAR_DIR_PATH, "zulip-test-symlink"))
+    except OSError:
+        print(
+            FAIL + "Error: Unable to create symlinks. "
+            "Make sure you have permission to create symbolic links." + ENDC
+        )
+        print("See this page for more information:")
+        print(
+            "  https://zulip.readthedocs.io/en/latest/development/setup-recommended.html#os-symlink-error"
+        )
+        sys.exit(1)
+
     # hash the apt dependencies
     sha_sum = hashlib.sha1()
 
@@ -387,7 +387,7 @@ def main(options: argparse.Namespace) -> NoReturn:
 
     new_apt_dependencies_hash = sha_sum.hexdigest()
     last_apt_dependencies_hash = None
-    apt_hash_file_path = os.path.join(UUID_VAR_PATH, "apt_dependencies_hash")
+    apt_hash_file_path = os.path.join(uuid_var_path, "apt_dependencies_hash")
     with open(apt_hash_file_path, "a+") as hash_file:
         hash_file.seek(0)
         last_apt_dependencies_hash = hash_file.read()
